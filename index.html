@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>온라인 영어 모의고사</title>
+<style>
+:root{
+  --paper:#fff;--desk:#e8ecef;--rule:#c9d1d7;--ink:#1a2130;--soft:#56606f;
+  --omr:#c23a5b;--omr-line:#e3a5b4;--omr-tint:#fcf0f3;--good:#1c7355;--good-tint:#e7f3ee;--warn:#8a5a00;--warn-tint:#fdf4de;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--desk);color:var(--ink);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;word-break:keep-all;overflow-wrap:break-word}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;line-height:1.3;font-weight:800;letter-spacing:-.02em}
+h2{font-size:19px;line-height:1.4;font-weight:700}
+h3{font-size:16px;font-weight:700}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--rule);background:var(--paper);border-radius:4px;padding:8px 14px;min-height:42px;font-weight:600}
+button:hover{border-color:var(--ink)}
+button.main{background:var(--ink);border-color:var(--ink);color:#fff}
+button.main:hover{background:#2d374b}
+button.plain{border-color:transparent;background:none;padding:8px 10px;color:var(--soft)}
+button.plain:hover{color:var(--ink);text-decoration:underline}
+button.danger{color:var(--omr)}
+button.small{min-height:34px;padding:4px 10px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #3d7bd9;outline-offset:2px}
+input,select,textarea{width:100%;border:1px solid #9aa5af;border-radius:4px;padding:9px 11px;background:#fff}
+input[type=checkbox],input[type=radio]{width:19px;height:19px;padding:0;margin:0;accent-color:var(--ink);flex:none}
+input[type=file]{border-style:dashed;font-size:14px}
+textarea{line-height:1.55;resize:vertical}
+label.f{display:block;font-weight:600;font-size:14.5px}
+label.f>input,label.f>select,label.f>textarea{margin-top:5px;font-weight:400;font-size:16px}
+.hint{color:var(--soft);font-size:14px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sp{flex:1}
+.stack>*+*{margin-top:16px}
+.note{padding:11px 14px;border-left:4px solid var(--rule);background:#f5f7f8;font-size:15px}
+.note.bad{border-color:var(--omr);background:var(--omr-tint)}
+.note.warn{border-color:#d39a1c;background:var(--warn-tint)}
+.note.ok{border-color:var(--good);background:var(--good-tint)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:3px;background:var(--desk);color:var(--soft);white-space:nowrap}
+.tag.ok{background:var(--good-tint);color:var(--good)}.tag.bad{background:var(--omr-tint);color:var(--omr)}.tag.warn{background:var(--warn-tint);color:var(--warn)}
+#busy{position:fixed;inset:0 0 auto 0;height:4px;z-index:60;overflow:hidden;display:none}
+#busy.on{display:block}
+#busy:after{content:"";display:block;width:35%;height:100%;background:var(--omr);animation:b 1.1s linear infinite}
+@keyframes b{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:4px;z-index:70;max-width:90vw;display:none}
+#modal{position:fixed;inset:0;background:rgba(26,33,48,.55);display:none;z-index:50;overflow:auto;padding:5vh 16px}
+#modal.on{display:block}
+#modal>div{background:#fff;border-radius:6px;max-width:560px;margin:auto;padding:24px}
+#modal.wide>div{max-width:1040px}
+/* 로그인: OMR 답안지 */
+.login{min-height:100vh;display:grid;place-items:center;padding:24px}
+.omr{background:#fff;width:min(780px,100%);display:grid;grid-template-columns:1fr 250px;border:2px solid var(--omr)}
+.omr form{padding:38px 36px}
+.omr .card{border-left:2px solid var(--omr);background:var(--omr-tint);padding:22px 18px;display:grid;gap:6px;align-content:center}
+.omr .ln{display:grid;grid-template-columns:26px repeat(4,1fr);align-items:center;justify-items:center;border-bottom:1px solid var(--omr-line);padding:5px 0;color:var(--omr);font-weight:700;font-size:14px}
+.ov{display:inline-grid;place-items:center;width:23px;height:32px;border:1.5px solid var(--omr);border-radius:50%;color:var(--omr);font-size:13px;font-weight:700;background:#fff;flex:none;line-height:1}
+.ov.on{background:var(--ink);border-color:var(--ink);color:var(--ink)}
+@media(max-width:640px){.omr{grid-template-columns:1fr}.omr .card{display:none}.omr form{padding:28px 22px}}
+/* 공통 틀 */
+.top{background:#fff;border-bottom:2px solid var(--omr);padding:8px 24px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.top b{margin-right:14px}
+.top button.cur{color:var(--ink);box-shadow:inset 0 -3px var(--omr);border-radius:0}
+.page{max-width:1080px;margin:0 auto;padding:30px 24px 80px}
+.sheet{background:#fff;border:1px solid var(--rule);padding:22px 24px}
+.list{background:#fff;border:1px solid var(--rule)}
+.list>.it{display:flex;gap:12px;align-items:center;padding:13px 18px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+.list>.it:last-child{border-bottom:0}
+.list .t{flex:1 1 240px;min-width:0}
+.mods{display:grid;grid-template-columns:250px 1fr;gap:22px;align-items:start}
+.mods nav{background:#fff;border:1px solid var(--rule)}
+.mods nav button{display:flex;width:100%;justify-content:space-between;gap:8px;text-align:left;border:0;border-bottom:1px solid var(--rule);border-radius:0;background:none;font-weight:500;align-items:center}
+.mods nav button.cur{background:var(--omr-tint);box-shadow:inset 4px 0 var(--omr);font-weight:700}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.grid4{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.qbox{border:1px solid var(--rule);padding:16px;background:#fafbfc}
+.opt{display:flex;gap:10px;align-items:center;margin-top:8px}
+@media(max-width:760px){.mods,.grid2{grid-template-columns:1fr}.page{padding:20px 14px 60px}.top{padding:6px 12px}}
+/* 시험 화면 */
+.exam{min-height:100vh;display:flex;flex-direction:column;background:#fff}
+.bar{display:flex;align-items:center;gap:16px;padding:10px 24px;border-bottom:2px solid var(--omr);position:sticky;top:0;background:#fff;z-index:5}
+.bar .clock{font-variant-numeric:tabular-nums;font-size:20px;font-weight:700;min-width:62px;text-align:right}
+.bar .clock.low{color:var(--omr)}
+.prog{height:4px;background:var(--omr-tint)}.prog i{display:block;height:100%;background:var(--omr-line)}
+.stage{flex:1;width:100%;max-width:1160px;margin:0 auto;padding:30px 24px 40px}
+.stage.narrow{max-width:760px}
+.foot{display:flex;gap:10px;justify-content:flex-end;padding:14px 24px;border-top:1px solid var(--rule);position:sticky;bottom:0;background:#fff}
+.dir{font-size:21px;font-weight:700;margin-bottom:22px;text-wrap:balance}
+.split{display:grid;grid-template-columns:1.1fr 1fr;gap:40px;align-items:start}
+.pass{white-space:pre-wrap;line-height:1.75;font-size:17px;max-width:66ch}
+.docu{border:1px solid var(--rule)}
+.docu header{padding:11px 18px;border-bottom:1px solid var(--rule);background:#f3f6f8;font-weight:700}
+.docu .pass{padding:18px}
+.pic{max-width:100%;max-height:340px;display:block;margin:0 auto 18px}
+.ch{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:none;font-weight:400;padding:8px 10px;margin-top:6px;line-height:1.45}
+.ch:hover{border-color:var(--omr-line)}
+.ch.on{background:var(--omr-tint)}
+.cw{font-size:19px;line-height:2.4;max-width:72ch}
+.cw input{display:inline-block;width:auto;border:0;border-bottom:2px solid var(--omr);border-radius:0;background:var(--omr-tint);padding:1px 3px;font:600 18px/1.5 ui-monospace,Menlo,Consolas,monospace;letter-spacing:2px;height:32px}
+.slots,.bank{display:flex;flex-wrap:wrap;gap:10px;align-items:center;min-height:52px}
+.slot{min-width:92px;height:46px;border:0;border-bottom:2px solid var(--ink);border-radius:0;background:none;font-weight:600}
+.slot.next{border-color:var(--omr);background:var(--omr-tint)}
+.bank button{min-height:46px;font-weight:500}
+.essay{height:46vh;min-height:240px;font-size:17px;line-height:1.7}
+.post{border-left:3px solid var(--omr-line);padding:2px 0 2px 16px}
+.talk{display:grid;place-items:center;gap:16px;padding:36px 0;text-align:center}
+.wave{display:flex;gap:6px;align-items:center;height:64px}
+.wave i{width:9px;height:16px;border-radius:9px;background:var(--rule)}
+.wave.play i{background:var(--ink);animation:w .9s ease-in-out infinite alternate}
+.wave.rec i{background:var(--omr);animation:w .5s ease-in-out infinite alternate}
+.wave i:nth-child(2){animation-delay:.15s}.wave i:nth-child(3){animation-delay:.3s}.wave i:nth-child(4){animation-delay:.45s}.wave i:nth-child(5){animation-delay:.6s}
+@keyframes w{to{height:60px}}
+.recbar{width:min(420px,80vw);height:12px;border:1px solid var(--omr);background:#fff}.recbar i{display:block;height:100%;width:0;background:var(--omr)}
+.bands{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));border:1px solid var(--omr);background:#fff}
+.bands div{padding:14px 16px;border-right:1px solid var(--omr-line)}.bands div:last-child{border:0}
+.bands strong{display:block;font-size:30px;line-height:1.2;font-variant-numeric:tabular-nums}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--rule);padding:7px 8px;text-align:left;vertical-align:top}
+@media(max-width:820px){.split{grid-template-columns:1fr;gap:24px}.stage{padding:20px 16px}.bar{padding:8px 14px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div id="busy"></div><div id="app"></div><div id="modal" role="dialog" aria-modal="true"><div></div></div><div id="toast" role="status"></div>
+<script>
+/* 이 화면을 Apps Script가 아닌 다른 곳(예: GitHub Pages)에 올릴 때만 웹 앱 주소(/exec)를 따옴표 안에 넣습니다. */
+var API_URL = 'https://script.google.com/macros/s/AKfycbxXyWzu4aS3KirmBftYGVo7lblnxhTtSRJHK4QZTBGRNW8LBk4jtt77ZAH0fHGR1AO63g/exec';
+
+/* ------------------------------------------------------------ 공통 도구 */
+var app = document.getElementById('app'), S = { token: '', user: null };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function mem(k, v) {
+  try { if (v === undefined) return JSON.parse(localStorage.getItem('mt_' + k)); if (v === null) localStorage.removeItem('mt_' + k); else localStorage.setItem('mt_' + k, JSON.stringify(v)); } catch (e) {}
+  return null;
+}
+var busyN = 0;
+function busy(d) { busyN += d; document.getElementById('busy').className = busyN > 0 ? 'on' : ''; }
+function raw(body) {
+  if (window.google && google.script && google.script.run) {
+    return new Promise(function (ok, no) { google.script.run.withSuccessHandler(ok).withFailureHandler(no).api(body); });
+  }
+  return fetch(API_URL || '/api', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body }).then(function (r) { return r.text(); });
+}
+function call(action, args, quiet) {
+  if (!quiet) busy(1);
+  return raw(JSON.stringify({ action: action, token: S.token, args: args || {} })).then(function (t) {
+    var r = JSON.parse(t);
+    if (r.ok) return r.data;
+    var e = new Error(r.error); e.code = r.code; e.known = true;
+    if (r.code === 'login' && S.user) { logout(); }
+    throw e;
+  }, function () { throw new Error('인터넷 연결을 확인하고 다시 시도해 주세요.'); })
+    .finally(function () { if (!quiet) busy(-1); });
+}
+var toastT;
+function toast(m) { var t = document.getElementById('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(function () { t.style.display = 'none'; }, 3800); }
+function oops(e) { console.error(e); toast(e.message || '처리하지 못했습니다.'); }
+function modal(html, wide) { var m = document.getElementById('modal'); m.firstElementChild.innerHTML = html; m.className = 'on' + (wide ? ' wide' : ''); var b = m.querySelector('button,input,textarea'); if (b) b.focus(); return m.firstElementChild; }
+function closeModal() { var m = document.getElementById('modal'); m.className = ''; m.firstElementChild.innerHTML = ''; }
+function ask(title, text, yes, danger) {
+  return new Promise(function (ok) {
+    var m = modal('<div class="stack"><h2>' + esc(title) + '</h2><p>' + esc(text) + '</p><div class="row"><span class="sp"></span><button data-n>취소</button><button class="main" data-y>' + esc(yes) + '</button></div></div>');
+    m.querySelector('[data-n]').onclick = function () { closeModal(); ok(false); };
+    m.querySelector('[data-y]').onclick = function () { closeModal(); ok(true); };
+  });
+}
+/* data-a="이름" 버튼은 화면마다 등록한 동작을 부릅니다. */
+var acts = {};
+document.addEventListener('click', function (e) {
+  var b = e.target.closest('[data-a]');
+  if (!b || b.disabled || !acts[b.dataset.a]) return;
+  var r = acts[b.dataset.a](b.dataset, b);
+  if (r && r.then) { b.disabled = true; r.catch(oops).finally(function () { b.disabled = false; }); }
+});
+function show(html, a) { stopSound(); acts = a || {}; app.innerHTML = html; window.scrollTo(0, 0); }
+function b64(blob) { return new Promise(function (ok, no) { var r = new FileReader(); r.onload = function () { ok(r.result.split(',')[1]); }; r.onerror = no; r.readAsDataURL(blob); }); }
+function toBlob(d) { var s = atob(d.data), a = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return new Blob([a], { type: d.mime }); }
+var urls = {};
+function fileUrl(id, att) {
+  if (!urls[id]) urls[id] = call('file', { id: id, att: att }, true).then(function (d) { return URL.createObjectURL(toBlob(d)); }).catch(function (e) { delete urls[id]; throw e; });
+  return urls[id];
+}
+function fillPics(att) { app.querySelectorAll('img[data-f]').forEach(function (i) { fileUrl(i.dataset.f, att).then(function (u) { i.src = u; }).catch(oops); }); }
+function pic(id) { return id ? '<img class="pic" alt="" data-f="' + esc(id) + '">' : ''; }
+function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+/* ------------------------------------------------------------ 소리 */
+var player = new Audio(), soundRun = 0, ac = null;
+function stopSound() { soundRun++; player.onended = player.onerror = null; player.pause(); if (window.speechSynthesis) speechSynthesis.cancel(); }
+function silentWav() {
+  var n = 800, b = new DataView(new ArrayBuffer(44 + n)), w = function (o, s) { for (var i = 0; i < s.length; i++) b.setUint8(o + i, s.charCodeAt(i)); };
+  w(0, 'RIFF'); b.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); b.setUint32(16, 16, true); b.setUint16(20, 1, true); b.setUint16(22, 1, true);
+  b.setUint32(24, 8000, true); b.setUint32(28, 8000, true); b.setUint16(32, 1, true); b.setUint16(34, 8, true); w(36, 'data'); b.setUint32(40, n, true);
+  for (var i = 0; i < n; i++) b.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+}
+/* 휴대폰 브라우저는 버튼을 누른 순간에 소리를 한 번 내야 이후 자동 재생을 허용합니다. */
+function unlock() {
+  player.src = silentWav(); player.play().catch(function () {});
+  var C = window.AudioContext || window.webkitAudioContext; if (!ac && C) ac = new C(); if (ac) ac.resume();
+  if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(' '); u.volume = 0; speechSynthesis.speak(u); }
+}
+function beep(f, ms) {
+  if (!ac) return wait(ms);
+  var o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f; g.gain.value = 0.15; o.connect(g); g.connect(ac.destination); o.start(); o.stop(ac.currentTime + ms / 1000);
+  return wait(ms + 60);
+}
+/** 끝까지 재생하면 true, 도중에 화면이 바뀌면 false */
+function playSound(snd, att) {
+  stopSound();
+  var run = soundRun;
+  var alive = function () { return run === soundRun; };
+  if (snd.audio) {
+    return fileUrl(snd.audio, att).then(function (u) {
+      if (!alive()) return false;
+      return new Promise(function (ok, no) {
+        player.onended = function () { ok(alive()); };
+        player.onerror = function () { no(new Error('음원을 재생하지 못했습니다. 파일 형식을 확인해 주세요.')); };
+        player.src = u;
+        player.play().catch(function (e) { if (!alive()) ok(false); else { e.blocked = true; no(e); } });
+      });
+    });
+  }
+  var lines = String(snd.say || '').split('\n').filter(function (l) { return l.trim(); });
+  return voices().then(function (have) { if (!have) toast('이 브라우저에는 영어 음성이 없어 대본을 읽어 줄 수 없습니다.'); return lines.reduce(function (p, l) {
+    return p.then(function () {
+      if (!alive()) return;
+      var man = /^\(M\)/i.test(l), t = l.replace(/^\([MF]\)\s*/i, '');
+      return new Promise(function (ok) {
+        if (!window.speechSynthesis) return setTimeout(ok, 500);
+        var u = new SpeechSynthesisUtterance(t), v = speechSynthesis.getVoices().filter(function (x) { return /^en/i.test(x.lang); });
+        u.lang = 'en-US'; u.rate = 0.95; u.pitch = man ? 0.7 : 1.1;
+        if (v.length) u.voice = v[man && v.length > 1 ? 1 : 0];
+        var guard = setTimeout(ok, v.length ? t.length * 110 + 4000 : 700);
+        u.onend = u.onerror = function () { clearTimeout(guard); ok(); };
+        speechSynthesis.speak(u);
+      });
+    });
+  }, Promise.resolve()); }).then(alive);
+}
+/* 음성 목록은 늦게 준비될 수 있어 잠시 기다립니다. */
+function voices(n) {
+  n = n || 0;
+  if (!window.speechSynthesis) return Promise.resolve(false);
+  if (speechSynthesis.getVoices().length) return Promise.resolve(true);
+  return n > 14 ? Promise.resolve(false) : wait(100).then(function () { return voices(n + 1); });
+}
+
+/* ------------------------------------------------------------ 녹음 */
+var mic = null;
+function openMic() {
+  if (mic && mic.getAudioTracks().some(function (t) { return t.readyState === 'live'; })) return Promise.resolve(mic);
+  if (!navigator.mediaDevices || !window.MediaRecorder) return Promise.reject(new Error('이 브라우저에서는 녹음할 수 없습니다. 최신 Chrome, Edge, Safari를 사용해 주세요.'));
+  return navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) { mic = s; return s; }, function (e) {
+    throw new Error(e.name === 'NotFoundError' ? '연결된 마이크가 없습니다. 마이크를 연결하고 다시 눌러 주세요.' : '마이크 사용이 차단되어 있습니다. 주소창 왼쪽의 사이트 설정에서 마이크를 허용하고 다시 눌러 주세요.');
+  });
+}
+function closeMic() { if (mic) mic.getTracks().forEach(function (t) { t.stop(); }); mic = null; }
+function record(sec, tick) {
+  return openMic().then(function (s) {
+    var type = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/ogg;codecs=opus'].filter(function (t) { return MediaRecorder.isTypeSupported(t); })[0];
+    var r = new MediaRecorder(s, type ? { mimeType: type, audioBitsPerSecond: 48000 } : undefined), parts = [], t0 = Date.now();
+    return new Promise(function (ok, no) {
+      r.ondataavailable = function (e) { if (e.data.size) parts.push(e.data); };
+      r.onerror = function () { no(new Error('녹음이 중단되었습니다. 마이크 연결을 확인해 주세요.')); };
+      r.onstop = function () { clearInterval(iv); var b = new Blob(parts, { type: r.mimeType || type || 'audio/webm' }); if (b.size) ok(b); else no(new Error('녹음된 소리가 없습니다. 마이크 연결을 확인해 주세요.')); };
+      r.start(1000);
+      var iv = setInterval(function () { var p = (Date.now() - t0) / 1000; if (tick) tick(Math.min(1, p / sec), Math.max(0, Math.ceil(sec - p))); if (p >= sec && r.state !== 'inactive') r.stop(); }, 100);
+    });
+  });
+}
+
+/* ------------------------------------------------------------ 로그인 */
+function omrCard() {
+  var on = [2, 0, 3, 1, 1, 2, 0], h = '';
+  for (var i = 0; i < 7; i++) { h += '<div class="ln"><span>' + (i + 1) + '</span>'; for (var j = 0; j < 4; j++) h += '<span class="ov' + (on[i] === j ? ' on' : '') + '">' + 'ABCD'[j] + '</span>'; h += '</div>'; }
+  return h;
+}
+function login() {
+  show('<main class="login"><div class="omr"><form class="stack" id="lf"><h1>온라인 영어 모의고사</h1><p class="hint">발급받은 아이디와 비밀번호로 로그인하세요.</p>' +
+    '<label class="f">아이디<input name="id" autocomplete="username" autocapitalize="none" required></label><label class="f">비밀번호<input name="pw" type="password" autocomplete="current-password" required></label>' +
+    '<p id="le" role="alert"></p><button class="main" style="width:100%">로그인</button></form><div class="card" aria-hidden="true">' + omrCard() + '</div></div></main>');
+  var f = document.getElementById('lf'); f.id2 = 1;
+  f.onsubmit = function (e) {
+    e.preventDefault(); var b = f.querySelector('button'); b.disabled = true;
+    call('login', { id: f.elements.id.value, pw: f.elements.pw.value }).then(function (r) { S = r; mem('tok', r.token); home(); })
+      .catch(function (x) { b.disabled = false; var p = document.getElementById('le'); p.className = 'note bad'; p.textContent = x.message; });
+  };
+}
+function logout() { mem('tok', null); S = { token: '', user: null }; T = null; clearInterval(clockIv); closeMic(); urls = {}; closeModal(); login(); }
+function changePw(forced) {
+  var m = modal('<form class="stack"><h2>' + (forced ? '새 비밀번호를 정해 주세요' : '비밀번호 변경') + '</h2><label class="f">현재 비밀번호<input type="password" name="old" autocomplete="current-password" required></label>' +
+    '<label class="f">새 비밀번호 (8자 이상)<input type="password" name="pw" minlength="8" autocomplete="new-password" required></label><label class="f">새 비밀번호 확인<input type="password" name="pw2" autocomplete="new-password" required></label><p id="pe" role="alert"></p>' +
+    '<div class="row"><span class="sp"></span>' + (forced ? '' : '<button type="button" data-x>취소</button>') + '<button class="main">비밀번호 변경</button></div></form>');
+  var f = m.querySelector('form'), er = function (t) { var p = m.querySelector('#pe'); p.className = 'note bad'; p.textContent = t; };
+  if (!forced) m.querySelector('[data-x]').onclick = closeModal;
+  f.onsubmit = function (e) {
+    e.preventDefault(); if (f.pw.value !== f.pw2.value) return er('새 비밀번호 두 개가 서로 다릅니다.');
+    call('changePw', { old: f.old.value, pw: f.pw.value }).then(function (r) { S = r; mem('tok', r.token); closeModal(); toast('비밀번호를 변경했습니다.'); if (forced) home(); }).catch(function (x) { er(x.message); });
+  };
+}
+function top_(cur) {
+  var ad = S.user.role === 'admin', b = function (a, t) { return '<button class="plain' + (cur === a ? ' cur' : '') + '" data-a="' + a + '">' + t + '</button>'; };
+  return '<header class="top"><b>온라인 영어 모의고사</b>' + (ad ? b('gExams', '시험') + b('gUsers', '응시자') + b('gAtts', '채점') : '') + '<span class="sp"></span><span class="hint">' + esc(S.user.name) + '</span><button class="plain" data-a="pw">비밀번호 변경</button><button class="plain" data-a="out">로그아웃</button></header>';
+}
+function nav(a) { return Object.assign({ gExams: function () { return exams(); }, gUsers: function () { return users(); }, gAtts: function () { return atts(); }, pw: function () { changePw(false); }, out: logout, home: function () { return home(); } }, a); }
+function home() { if (S.user.must) { show(''); return changePw(true); } return S.user.role === 'admin' ? exams() : stuHome(); }
+
+/* ------------------------------------------------------------ 응시자 첫 화면 */
+function stuHome() {
+  return call('home').then(function (d) {
+    show(top_() + '<main class="page stack"><h1>' + esc(S.user.name) + '님의 시험</h1><div class="list">' + (d.exams.map(function (e) {
+      return '<div class="it"><div class="t"><h3>' + esc(e.title) + '</h3><p class="hint">' + esc(e.note) + '</p></div>' +
+        (e.doing ? '<span class="tag warn">응시 중</span><button class="main" data-a="go" data-id="' + e.id + '" data-att="' + e.doing + '">이어서 응시</button>' :
+          e.left ? '<span class="hint">남은 횟수 ' + e.left + '회</span><button class="main" data-a="go" data-id="' + e.id + '">응시하기</button>' : '<span class="tag">응시 완료</span>') + '</div>';
+    }).join('') || '<div class="it hint">지금 응시할 수 있는 시험이 없습니다.</div>') + '</div>' +
+      (d.done.length ? '<h2>지난 시험</h2><div class="list">' + d.done.map(function (x) {
+        return '<div class="it"><div class="t"><h3>' + esc(x.title) + '</h3><p class="hint">' + esc(x.at) + ' 완료</p></div>' + (x.released ? '<button data-a="res" data-id="' + x.id + '">결과 보기</button>' : '<span class="tag">채점 중</span>') + '</div>';
+      }).join('') + '</div>' : '') + '</main>', nav({
+      go: function (b) { device(b.id, !!b.att); },
+      res: function (b) { return call('result', { id: b.id }).then(function (r) {
+        show(top_() + '<main class="page stack"><h1>' + esc(r.title) + ' 결과</h1><p class="hint">' + esc(r.at) + ' 응시</p>' + bands(r.band) + '<p class="hint">정답률과 채점 점수로 계산한 예상 점수이며, 실제 시험의 공식 점수가 아닙니다.</p>' +
+          (r.comment ? '<div class="sheet"><h2>선생님 의견</h2><p class="pass">' + esc(r.comment) + '</p></div>' : '') + '<button data-a="home">시험 목록으로</button></main>', nav());
+      }); }
+    }));
+  });
+}
+var SEC = { R: 'Reading', L: 'Listening', W: 'Writing', S: 'Speaking' };
+function bands(b) {
+  return '<div class="bands">' + ['R', 'L', 'W', 'S'].filter(function (k) { return b[k]; }).map(function (k) {
+    return '<div>' + SEC[k] + '<strong>' + (b[k].band == null ? '채점 전' : b[k].band.toFixed(1)) + '</strong><span class="hint">' + b[k].raw + ' / ' + b[k].of + '점</span></div>';
+  }).join('') + '<div><b>전체 예상</b><strong>' + (b.all == null ? '채점 전' : b.all.toFixed(1)) + '</strong><span class="hint">1~6점</span></div></div>';
+}
+
+/* ------------------------------------------------------------ 기기 확인 */
+function device(examId, resume) {
+  show(top_() + '<main class="page stack" style="max-width:720px"><h1>소리와 마이크 확인</h1><p>헤드셋을 연결하고 조용한 곳에서 진행하세요. 두 가지를 모두 확인하면 시험을 시작할 수 있습니다.</p>' +
+    '<div class="sheet stack"><div class="row"><h2 class="sp">소리</h2><span id="s1"></span><button data-a="snd">소리 듣기</button></div><p class="hint">짧은 신호음 두 번이 들려야 합니다.</p></div>' +
+    '<div class="sheet stack"><div class="row"><h2 class="sp">마이크</h2><span id="s2"></span><button data-a="mic">3초 녹음하기</button></div><p class="hint" id="mh">아무 문장이나 말해 보세요. 녹음한 소리를 바로 들려 드립니다.</p><div class="recbar"><i id="mb"></i></div></div>' +
+    '<label class="row sheet" style="flex-wrap:nowrap"><input type="checkbox" id="agree"><span>말하기 답변이 녹음되어 채점을 위해 선생님의 구글 드라이브에 저장되는 것에 동의합니다.</span></label>' +
+    '<div class="row"><button data-a="home">돌아가기</button><span class="sp"></span><button class="main" id="st" data-a="start" disabled>' + (resume ? '이어서 응시' : '시험 시작') + '</button></div></main>', nav({
+    snd: function () { unlock(); return beep(660, 250).then(function () { return wait(150); }).then(function () { return beep(880, 250); }).then(function () { ok.s = 1; tag('s1'); }); },
+    mic: function () {
+      unlock();
+      return record(3, function (p) { var b = document.getElementById('mb'); if (b) b.style.width = p * 100 + '%'; }).then(function (b) {
+        ok.m = 1; tag('s2'); player.src = URL.createObjectURL(b); player.play().catch(function () {});
+        document.getElementById('mh').textContent = '녹음한 소리를 재생하고 있습니다. 잘 들리지 않으면 마이크를 확인하고 다시 녹음하세요.';
+      }).catch(function (e) { document.getElementById('mh').className = 'note bad'; document.getElementById('mh').textContent = e.message; });
+    },
+    start: function () { unlock(); return call('start', { examId: examId }).then(enter); }
+  }));
+  var ok = { s: 0, m: 0 }, up = function () { document.getElementById('st').disabled = !(ok.s && ok.m && document.getElementById('agree').checked); };
+  var tag = function (i) { document.getElementById(i).innerHTML = '<span class="tag ok">확인됨</span>'; up(); };
+  document.getElementById('agree').onchange = up;
+}
+
+/* ------------------------------------------------------------ 시험 진행 */
+var T = null, clockIv = 0;
+var INTRO = {
+  R1: ['Reading, Part 1', 'Complete words in a paragraph, read everyday texts, and read a short academic passage.'],
+  R2: ['Reading, Part 2', 'The questions in this part are chosen based on your answers in Part 1.'],
+  L1: ['Listening, Part 1', 'You will hear each recording only once. You cannot return to earlier questions.'],
+  L2: ['Listening, Part 2', 'You will hear each recording only once. You cannot return to earlier questions.'],
+  W1: ['Writing, Task 1: Build a Sentence', 'Put the words in order to make a sentence that fits the conversation. You may not need every word.'],
+  W2: ['Writing, Task 2: Write an Email', 'Read the situation and write an email. Cover all of the points.'],
+  W3: ['Writing, Task 3: Write for an Academic Discussion', 'Read the posts and add your own opinion to the discussion.'],
+  S1: ['Speaking, Task 1: Listen and Repeat', 'Listen to each sentence, then repeat it exactly after the tone. Recording starts and stops automatically.'],
+  S2: ['Speaking, Task 2: Take an Interview', 'Listen to each question, then answer after the tone. Recording starts and stops automatically.']
+};
+function enter(v) {
+  clearInterval(clockIv); T = { v: v, q: [], up: null };
+  if (v.status === 'done') { closeMic(); T = null; return show('<main class="login"><div class="sheet stack" style="max-width:520px"><h1>시험을 마쳤습니다</h1><p>답안과 녹음이 모두 저장되었습니다. 채점이 끝나면 시험 목록에서 결과를 볼 수 있습니다.</p><button class="main" data-a="home">시험 목록으로</button></div></main>', nav()); }
+  if (!v.started) return intro(v);
+  run(v);
+}
+function intro(v) {
+  var i = INTRO[v.step];
+  show('<div class="exam" lang="en">' + bar(v) + '<main class="stage narrow stack"><h1>' + i[0] + '</h1><p style="font-size:18px">' + i[1] + '</p><p>' + v.count + (v.count > 1 ? ' questions' : ' question') + (v.limit ? ', ' + mmss(v.limit) + ' minutes' : '') + '</p><p id="ld" class="hint" role="status"></p></main><div class="foot"><button class="main" id="bg" data-a="begin" disabled>Start</button></div></div>', {
+    begin: function () {
+      unlock();
+      return (v.step[0] === 'S' ? openMic() : Promise.resolve()).then(function () { return call('begin', { id: v.id, step: v.step }); }).then(enter);
+    },
+    retry: function () { load(); }
+  });
+  var load = function () {
+    var n = 0, p = document.getElementById('ld'); if (!p) return;
+    var step = function (k) {
+      if (!T || T.v !== v) return;
+      if (k >= v.assets.length) { p.textContent = ''; document.getElementById('bg').disabled = false; return; }
+      p.textContent = 'Loading audio and images: ' + k + ' of ' + v.assets.length;
+      return fileUrl(v.assets[k], v.id).then(function () { return step(k + 1); });
+    };
+    Promise.resolve(step(0)).catch(function () { p.innerHTML = 'Some files did not load. <button class="small" data-a="retry">Try again</button>'; });
+  };
+  load();
+}
+function mmss(s) { return Math.floor(s / 60) + ':' + ('0' + Math.floor(s % 60)).slice(-2); }
+function bar(v) {
+  var i = v.steps.indexOf(v.step);
+  return '<div class="bar"><b>' + SEC[v.step[0]] + '</b><span class="hint" id="pos"></span><span class="sp"></span><span class="hint" id="sv" role="status"></span><span class="clock" id="ck" aria-label="Time remaining"></span></div><div class="prog"><i style="width:' + ((i + 1) / v.steps.length * 100) + '%"></i></div>';
+}
+function lk() { return T.v.id + '_' + T.v.step; }
+function run(v) {
+  T.ans = Object.assign({}, v.ans, mem('ans_' + lk()) || {});
+  T.pages = [];
+  v.sets.forEach(function (s) { if (s.type === 'repeat' || s.type === 'interview') return; if (s.qs) s.qs.forEach(function (q, i) { T.pages.push({ s: s, i: i }); }); else T.pages.push({ s: s, i: 0 }); });
+  T.end = v.remain == null ? 0 : Date.now() + v.remain * 1000; T.dirty = false; T.lastSave = Date.now();
+  clockIv = setInterval(tick, 500);
+  if (v.step[0] === 'S') return speak(v);
+  T.p = Math.min(mem('pg_' + lk()) || 0, T.pages.length - 1);
+  if (v.step[0] === 'L' && mem('ld_' + lk()) === null) mem('ld_' + lk(), []);
+  page();
+}
+function tick() {
+  if (!T || !T.end) return;
+  var r = Math.max(0, (T.end - Date.now()) / 1000), c = document.getElementById('ck');
+  if (c) { c.textContent = mmss(Math.ceil(r)); c.className = 'clock' + (r < 60 ? ' low' : ''); }
+  if (r <= 0 && !T.sending) { closeModal(); return submit(); }
+  if (T.dirty && !T.sending && !T.saving && Date.now() - T.lastSave > 45000) {
+    var cur = T; cur.saving = call('save', { id: cur.v.id, step: cur.v.step, ans: cur.ans }, true).then(function () { cur.dirty = false; note('Saved'); }, function () { note('Not saved yet. Trying again.'); }).then(function () { cur.lastSave = Date.now(); cur.saving = null; });
+  }
+}
+function note(t) { var n = document.getElementById('sv'); if (n) { n.textContent = t; setTimeout(function () { if (n.textContent === t) n.textContent = ''; }, 4000); } }
+function setAns(id, i, val) { var a = (T.ans[id] || []).slice(); while (a.length < i) a.push(null); a[i] = val; T.ans[id] = a; T.dirty = true; mem('ans_' + lk(), T.ans); }
+function submit() {
+  if (T.sending) return; T.sending = true;
+  var cur = T, v = T.v, key = lk();
+  stopSound();
+  modal('<div class="stack"><h2>답안을 저장하고 있습니다</h2><p class="hint" id="ss">창을 닫지 마세요.</p></div>');
+  var go = function (n) {
+    return Promise.resolve(cur.saving).then(function () { return call('submit', { id: v.id, step: v.step, ans: cur.ans }); }).then(function (r) {
+      ['ans_', 'pg_', 'ld_'].forEach(function (k) { mem(k + key, null); }); closeModal(); enter(r);
+    }).catch(function (e) {
+      if (e.code === 'login') return;
+      if (n < 5) return wait(1500 * (n + 1)).then(function () { return go(n + 1); });
+      var m = modal('<div class="stack"><h2>답안을 저장하지 못했습니다</h2><p>' + esc(e.message) + ' 답안은 이 기기에 남아 있습니다.</p><button class="main">다시 저장</button></div>');
+      m.querySelector('button').onclick = function () { cur.sending = false; submit(); };
+    });
+  };
+  return go(0);
+}
+function page() {
+  var v = T.v, p = T.pages[T.p], s = p.s, L = v.step[0] === 'L', n = T.pages.length;
+  mem('pg_' + lk(), T.p);
+  var back = !L && T.p > 0, last = T.p === n - 1;
+  show('<div class="exam" lang="en">' + bar(v) + '<main class="stage" id="body"></main><div class="foot">' + (back ? '<button data-a="prev">Back</button>' : '') + '<button class="main" id="nx" data-a="next">' + (last ? 'Finish this part' : 'Next') + '</button></div></div>', {
+    prev: function () { T.p--; page(); },
+    next: function () {
+      if (!last) { T.p++; return page(); }
+      ask('Finish this part?', 'You cannot return to these questions after you finish.', 'Finish').then(function (y) { if (y) submit(); });
+    }
+  });
+  document.getElementById('pos').textContent = (T.p + 1) + ' of ' + n; tick();
+  var body = document.getElementById('body');
+  if (!L) { draw(body, s, p.i, T.ans[s.id] || [], function (i, x) { setAns(s.id, i, x); }); return fillPics(v.id); }
+  var heard = mem('ld_' + lk()) || [];
+  if (heard.indexOf(s.id) >= 0) { draw(body, s, p.i, T.ans[s.id] || [], function (i, x) { setAns(s.id, i, x); }); return fillPics(v.id); }
+  var nx = document.getElementById('nx'); nx.disabled = true;
+  body.innerHTML = '<div class="talk">' + pic(s.image) + '<p class="dir">' + { response: 'Listen, then choose the best response.', conversation: 'Listen to a conversation.', announcement: 'Listen to an announcement.', talk: 'Listen to a talk.' }[s.type] + '</p>' + wave('play') + '<div id="pm"></div></div>';
+  fillPics(v.id);
+  var play = function () {
+    return playSound(s.sound, v.id).then(function (done) {
+      if (!done) return;
+      heard.push(s.id); mem('ld_' + lk(), heard); nx.disabled = false;
+      draw(body, s, p.i, T.ans[s.id] || [], function (i, x) { setAns(s.id, i, x); }); fillPics(v.id);
+    }).catch(function (e) {
+      var m = document.getElementById('pm'); if (!m) return;
+      m.innerHTML = '<p>' + (e.blocked ? '' : esc(e.message)) + '</p><button class="main" data-a="pl">Play the recording</button>';
+    });
+  };
+  acts.pl = function () { document.getElementById('pm').innerHTML = ''; unlock(); return play(); };
+  play();
+}
+function wave(c) { return '<div class="wave ' + c + '" id="wv" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>'; }
+function words(t) { return (t.trim().match(/\S+/g) || []).length; }
+
+/** 문제 그리기. 응시 화면과 관리자 미리보기가 함께 씁니다. */
+function draw(el, s, i, ans, set) {
+  ans = ans.slice();
+  var put = function (k, x) { while (ans.length < k) ans.push(null); ans[k] = x; set(k, x); };
+  var mcq = function () {
+    var q = s.qs[i];
+    return '<div role="radiogroup" aria-label="Answer choices">' + (q.q ? '<h2 style="margin-bottom:12px">' + esc(q.q) + '</h2>' : '') + q.opts.map(function (o, k) {
+      return '<button class="ch' + (ans[i] === k ? ' on' : '') + '" role="radio" aria-checked="' + (ans[i] === k) + '" data-k="' + k + '"><span class="ov' + (ans[i] === k ? ' on' : '') + '">' + 'ABCD'[k] + '</span><span>' + esc(o) + '</span></button>';
+    }).join('') + '</div>';
+  };
+  var bindMcq = function () {
+    el.querySelectorAll('.ch').forEach(function (b) { b.onclick = function () {
+      put(i, +b.dataset.k);
+      el.querySelectorAll('.ch').forEach(function (c) { var on = c === b; c.classList.toggle('on', on); c.setAttribute('aria-checked', on); c.firstElementChild.classList.toggle('on', on); });
+    }; });
+  };
+  if (s.type === 'cw') {
+    var n = 0;
+    el.innerHTML = '<p class="dir">Fill in the missing letters in the paragraph.</p><div class="cw">' + s.parts.map(function (p) {
+      if (typeof p === 'string') return esc(p).replace(/\n/g, '<br>');
+      var k = n++; return '<input data-k="' + k + '" maxlength="' + p + '" size="' + p + '" style="width:calc(' + p + 'ch + ' + (p * 2 + 8) + 'px)" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="Blank ' + (k + 1) + ', ' + p + ' letters" value="' + esc(ans[k] || '') + '">';
+    }).join('').replace(/([^\s<>]*)(<input [^>]*>)([^\s<]*)/g, '<span style="white-space:nowrap">$1$2$3</span>') + '</div>';
+    var ins = [].slice.call(el.querySelectorAll('input'));
+    ins.forEach(function (x, k) {
+      x.oninput = function () { put(k, x.value); if (x.value.length >= x.maxLength && ins[k + 1]) ins[k + 1].focus(); };
+      x.onkeydown = function (e) { if (e.key === 'Backspace' && !x.value && ins[k - 1]) { ins[k - 1].focus(); e.preventDefault(); } };
+    });
+    return;
+  }
+  if (s.type === 'daily' || s.type === 'academic') {
+    var t = s.type === 'daily' ? '<div class="docu"><header>' + esc(s.title || s.kind) + '</header>' + pic(s.image) + (s.text ? '<div class="pass">' + esc(s.text) + '</div>' : '') + '</div>' : '<h2 style="margin-bottom:12px">' + esc(s.title) + '</h2>' + pic(s.image) + '<div class="pass">' + esc(s.text) + '</div>';
+    el.innerHTML = '<p class="dir">' + (s.type === 'daily' ? 'Read the ' + esc((s.kind || 'text').toLowerCase()) + '.' : 'Read the passage.') + '</p><div class="split"><div>' + t + '</div>' + mcq() + '</div>';
+    return bindMcq();
+  }
+  if (s.qs) {
+    el.innerHTML = '<p class="dir">' + (s.type === 'response' ? 'Choose the best response.' : 'Answer the question.') + '</p><div class="' + (s.image ? 'split' : '') + '">' + (s.image ? '<div>' + pic(s.image) + '</div>' : '') + mcq() + '</div>';
+    return bindMcq();
+  }
+  if (s.type === 'build') {
+    var picked = []; (ans[0] || []).forEach(function (w) { var k = s.chunks.findIndex(function (c, j) { return c === w && picked.indexOf(j) < 0; }); if (k >= 0) picked.push(k); });
+    var re = function () {
+      var h = ''; for (var k = 0; k < s.slots; k++) h += picked[k] == null ? '<span class="slot' + (k === picked.length ? ' next' : '') + '"></span>' : '<button class="slot" data-u="' + k + '" aria-label="Remove ' + esc(s.chunks[picked[k]]) + '">' + esc(s.chunks[picked[k]]) + '</button>';
+      el.innerHTML = '<p class="dir">Make an appropriate sentence.</p><div class="stack"><p class="post" style="font-size:18px">' + esc(s.context) + '</p><div class="slots">' + h + '<b>' + esc(s.end) + '</b></div><div class="bank">' + s.chunks.map(function (c, j) { return '<button data-c="' + j + '"' + (picked.indexOf(j) >= 0 || picked.length >= s.slots ? ' disabled' : '') + '>' + esc(c) + '</button>'; }).join('') + '</div><p class="hint">Select words in order. Select a placed word to remove it.</p></div>';
+      el.querySelectorAll('[data-c]').forEach(function (b) { b.onclick = function () { picked.push(+b.dataset.c); sv(); }; });
+      el.querySelectorAll('[data-u]').forEach(function (b) { b.onclick = function () { picked.splice(+b.dataset.u, 1); sv(); }; });
+    };
+    var sv = function () { put(0, picked.map(function (j) { return s.chunks[j]; })); re(); };
+    return re();
+  }
+  if (s.type === 'email' || s.type === 'disc') {
+    var box = '<div class="stack"><textarea class="essay" maxlength="8000" spellcheck="false" autocorrect="off" autocomplete="off" aria-label="Your response">' + esc(ans[0] || '') + '</textarea><p class="hint">Word count: <span id="wc">' + words(ans[0] || '') + '</span></p></div>';
+    el.innerHTML = '<div class="split">' + (s.type === 'email' ?
+      '<div class="stack"><p class="pass">' + esc(s.scenario) + '</p><p><b>In your email, do the following:</b></p><ul>' + s.tasks.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul></div><div class="stack"><p><b>To:</b> ' + esc(s.to) + '<br><b>Subject:</b> ' + esc(s.subject) + '</p>' + box + '</div>' :
+      '<div class="stack"><p>Write a post that responds to the professor. Give your opinion with reasons, in your own words. Aim for at least 100 words.</p><h3>' + esc(s.prof) + '</h3><p class="pass">' + esc(s.prompt) + '</p></div><div class="stack"><div class="post"><b>' + esc(s.n1) + '</b><p>' + esc(s.p1) + '</p></div>' + (s.p2 ? '<div class="post"><b>' + esc(s.n2) + '</b><p>' + esc(s.p2) + '</p></div>' : '') + box + '</div>') + '</div>';
+    var ta = el.querySelector('textarea'); ta.oninput = function () { put(0, ta.value); el.querySelector('#wc').textContent = words(ta.value); };
+    return;
+  }
+  el.innerHTML = '<div class="talk"><p class="dir">' + esc(s.scenario) + '</p>' + pic(s.image) + '<p class="hint">' + s.items.length + ' recordings</p></div>';
+}
+
+/* 말하기: 듣기 -> 신호음 -> 자동 녹음 -> 뒤에서 업로드 */
+function speak(v) {
+  var list = []; v.sets.forEach(function (s) { s.items.forEach(function (x, i) { var k = s.id + '|' + i; if ((v.rec || []).indexOf(k) < 0) list.push({ s: s, x: x, k: k }); }); });
+  var total = v.count, cur = T, queue = Promise.resolve(), failed = [];
+  var up = function (r) {
+    var go = function (n) { return b64(r.blob).then(function (d) { return call('record', { id: v.id, k: r.k, mime: r.blob.type, data: d }, true); }).catch(function (e) { if (n < 4 && e.code !== 'login') return wait(2000 * (n + 1)).then(function () { return go(n + 1); }); throw e; }); };
+    return go(0).catch(function () { failed.push(r); });
+  };
+  var finish = function () {
+    app.querySelector('main').innerHTML = '<div class="talk"><h2>Saving your recordings</h2><p class="hint">Please keep this window open.</p></div>';
+    queue.then(function () {
+      if (cur !== T) return;
+      if (!failed.length) return submit();
+      app.querySelector('main').innerHTML = '<div class="talk"><h2>녹음 ' + failed.length + '개를 저장하지 못했습니다</h2><p>인터넷 연결을 확인하고 다시 저장하세요. 계속 안 되면 파일을 내려받아 선생님께 보내 주세요.</p><div class="row"><button class="main" data-a="re">다시 저장</button><button data-a="dl">파일 내려받기</button></div></div>';
+      acts.re = function () { var f = failed; failed = []; f.forEach(function (r) { queue = queue.then(function () { return up(r); }); }); finish(); };
+      acts.dl = function () { failed.forEach(function (r, i) { var a = document.createElement('a'); a.href = URL.createObjectURL(r.blob); a.download = 'recording-' + (i + 1) + (r.blob.type.indexOf('mp4') > 0 ? '.m4a' : '.webm'); a.click(); }); };
+    });
+  };
+  var item = function (n) {
+    if (cur !== T) return;
+    if (n >= list.length) return finish();
+    var it = list[n];
+    show('<div class="exam" lang="en">' + bar(v) + '<main class="stage narrow"><div class="talk"><p class="dir">' + esc(it.s.scenario) + '</p>' + pic(it.s.image) + wave('play') + '<h2 id="st" role="status">Listen</h2><div class="recbar"><i id="rb"></i></div><div id="pm"></div></div></main></div>', {});
+    document.getElementById('pos').textContent = (total - list.length + n + 1) + ' of ' + total; fillPics(v.id);
+    var go = function () {
+      return playSound(it.x, v.id).then(function (done) {
+        if (!done || cur !== T) return;
+        return openMic().then(function () { return beep(880, 220); }).then(function () {
+          document.getElementById('wv').className = 'wave rec'; document.getElementById('st').textContent = 'Speak now';
+          return record(it.x.sec, function (p) { var b = document.getElementById('rb'); if (b) b.style.width = p * 100 + '%'; });
+        }).then(function (blob) {
+          if (cur !== T) return;
+          queue = queue.then(function () { return up({ k: it.k, blob: blob }); });
+          document.getElementById('wv').className = 'wave'; document.getElementById('st').textContent = 'Recorded';
+          return wait(900).then(function () { item(n + 1); });
+        });
+      }).catch(function (e) {
+        document.getElementById('wv').className = 'wave';
+        document.getElementById('pm').innerHTML = '<p class="note bad">' + esc(e.blocked ? 'Select the button to hear the recording.' : e.message) + '</p><button class="main" data-a="ag">Continue</button>';
+        acts.ag = function () { document.getElementById('pm').innerHTML = ''; unlock(); return go(); };
+      });
+    };
+    wait(n ? 300 : 1200).then(go);
+  };
+  item(0);
+}
+window.addEventListener('beforeunload', function (e) { if (T && T.v && T.v.started) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ------------------------------------------------------------ 관리자: 시험 목록 */
+var MOD = { R1: 'Reading 1단계', R2L: 'Reading 2단계 쉬움', R2U: 'Reading 2단계 어려움', L1: 'Listening 1단계', L2L: 'Listening 2단계 쉬움', L2U: 'Listening 2단계 어려움', W1: 'Writing 문장 만들기', W2: 'Writing 이메일', W3: 'Writing 학술 토론', S1: 'Speaking 따라 말하기', S2: 'Speaking 인터뷰' };
+var TYPE = { cw: '단어 완성', daily: '일상 지문', academic: '학술 지문', response: '응답 고르기', conversation: '대화', announcement: '공지', talk: '학술 강연', build: '문장 만들기', email: '이메일 쓰기', disc: '학술 토론', repeat: '듣고 따라 말하기', interview: '인터뷰' };
+var X = null, curMod = 'R1';
+function exams() {
+  return call('a_exams').then(function (l) {
+    show(top_('gExams') + '<main class="page stack"><div class="row"><h1 class="sp">시험</h1><button class="main" data-a="add">새 시험 만들기</button></div><div class="list">' + (l.map(function (e) {
+      return '<div class="it"><div class="t"><h3>' + esc(e.title) + '</h3><p class="hint">' + e.n + '문항, 응시 ' + e.atts + '회</p></div><span class="tag ' + (e.pub ? 'ok' : '') + '">' + (e.pub ? '공개 중' : '비공개') + '</span><button data-a="ed" data-id="' + e.id + '">문제 편집</button><button class="plain" data-a="dup" data-id="' + e.id + '">복사</button><button class="plain danger" data-a="del" data-id="' + e.id + '" data-t="' + esc(e.title) + '">삭제</button></div>';
+    }).join('') || '<div class="it hint">아직 시험이 없습니다. [새 시험 만들기]를 눌러 시작하세요.</div>') + '</div></main>', nav({
+      add: function () {
+        var m = modal('<form class="stack"><h2>새 시험 만들기</h2><label class="f">시험 제목<input name="t" maxlength="100" required></label><div class="row"><span class="sp"></span><button type="button" data-x>취소</button><button class="main">만들기</button></div></form>');
+        m.querySelector('[data-x]').onclick = closeModal;
+        m.querySelector('form').onsubmit = function (e) { e.preventDefault(); call('a_newExam', { title: e.target.t.value }).then(function (r) { closeModal(); curMod = 'R1'; return exam(r.id); }).catch(oops); };
+      },
+      ed: function (b) { curMod = 'R1'; return exam(b.id); },
+      dup: function (b) { return call('a_dupExam', { id: b.id }).then(function () { toast('시험을 복사했습니다.'); return exams(); }); },
+      del: function (b) { ask('시험을 삭제할까요?', '"' + b.t + '"의 문제가 모두 삭제되며 되돌릴 수 없습니다. 드라이브의 음원 파일은 남습니다.', '삭제').then(function (y) { if (y) call('a_delExam', { id: b.id }).then(exams).catch(oops); }); }
+    }));
+  });
+}
+function exam(id) { return call('a_exam', { id: id }).then(drawExam); }
+function sum(s) { var d = s.d; return (d.title || (d.qs && d.qs[0] && d.qs[0].q) || d.script || d.context || d.scenario || d.prompt || d.text || '').slice(0, 90); }
+function drawExam(d) {
+  X = d; var e = d.exam, m = d.mods[curMod], ss = d.sets.filter(function (s) { return s.mod === curMod; });
+  var cnt = function (mod, ty) { return d.sets.reduce(function (n, s) { return n + (s.mod === mod && (!ty || s.type === ty) ? s.n : 0); }, 0); };
+  var need = function (mod) { var n = d.mods[mod].need; return Object.keys(n).reduce(function (a, k) { return a + n[k]; }, 0); };
+  show(top_('gExams') + '<main class="page stack"><div class="row"><div class="sp"><h1>' + esc(e.title) + '</h1></div><span class="tag ' + (e.pub ? 'ok' : '') + '">' + (e.pub ? '공개 중' : '비공개') + '</span><button data-a="cfg">시간과 설정</button><button class="main" data-a="pub">' + (e.pub ? '비공개로 바꾸기' : '공개하기') + '</button></div>' +
+    '<div class="mods"><nav aria-label="시험 구성">' + Object.keys(MOD).map(function (k) {
+      var c = cnt(k), n = need(k), bad = d.sets.some(function (s) { return s.mod === k && s.errors.length; });
+      return '<button class="' + (k === curMod ? 'cur' : '') + '" data-a="mod" data-k="' + k + '"><span>' + MOD[k] + '</span><span class="tag ' + (bad ? 'bad' : c === n ? 'ok' : '') + '">' + c + '/' + n + '</span></button>';
+    }).join('') + '</nav><section class="stack"><h2>' + MOD[curMod] + '</h2><div class="row">' + Object.keys(m.need).map(function (t) { return '<button data-a="new" data-t="' + t + '">' + TYPE[t] + ' 추가 <span class="hint">' + cnt(curMod, t) + '/' + m.need[t] + '문항</span></button>'; }).join('') + '</div>' +
+    '<div class="list">' + (ss.map(function (s, i) {
+      return '<div class="it"><div class="t"><h3>' + (i + 1) + '. ' + TYPE[s.type] + ' <span class="hint">' + s.n + '문항</span></h3><p>' + esc(sum(s)) + '</p>' + s.errors.map(function (x) { return '<span class="tag bad">' + esc(x) + '</span> '; }).join('') + (s.warns.length ? '<span class="tag warn">' + esc(s.warns[0]) + (s.warns.length > 1 ? ' 외 ' + (s.warns.length - 1) + '건' : '') + '</span>' : '') + '</div>' +
+        '<button class="small" data-a="mv" data-d="-1" data-id="' + s.id + '" aria-label="위로"' + (i ? '' : ' disabled') + '>위로</button><button class="small" data-a="mv" data-d="1" data-id="' + s.id + '"' + (i < ss.length - 1 ? '' : ' disabled') + '>아래로</button><button class="small" data-a="ed" data-id="' + s.id + '">편집</button><button class="small danger" data-a="del" data-id="' + s.id + '">삭제</button></div>';
+    }).join('') || '<div class="it hint">이 모듈에는 아직 문제가 없습니다. 위 버튼으로 추가하세요. 비워 두면 시험에서 건너뜁니다.</div>') + '</div></section></div></main>', nav({
+    mod: function (b) { curMod = b.k; drawExam(X); },
+    new: function (b) { editSet({ mod: curMod, type: b.t, d: blank(b.t) }); },
+    ed: function (b) { var s = X.sets.filter(function (x) { return x.id === b.id; })[0]; editSet(JSON.parse(JSON.stringify(s))); },
+    mv: function (b) { return call('a_moveSet', { id: b.id, dir: +b.d }).then(drawExam); },
+    del: function (b) { ask('문제를 삭제할까요?', '삭제한 문제는 되돌릴 수 없습니다.', '삭제').then(function (y) { if (y) call('a_delSet', { id: b.id }).then(drawExam).catch(oops); }); },
+    pub: function () { return call('a_publish', { id: e.id, pub: !e.pub }).then(function (r) { drawExam(r); toast(r.exam.pub ? '시험을 공개했습니다.' : '비공개로 바꿨습니다.'); }); },
+    cfg: function () { cfg(e); }
+  }));
+}
+function cfg(e) {
+  var c = e.cfg, nm = { R1: 'Reading 1단계', R2: 'Reading 2단계', L1: 'Listening 1단계', L2: 'Listening 2단계', W1: '문장 만들기', W2: '이메일', W3: '학술 토론' };
+  var m = modal('<form class="stack"><h2>시간과 설정</h2><label class="f">시험 제목<input name="title" maxlength="100" value="' + esc(e.title) + '"></label><label class="f">응시자에게 보이는 안내<textarea name="note" rows="2">' + esc(e.note) + '</textarea></label><h3>제한 시간(분)</h3><div class="grid4">' +
+    Object.keys(nm).map(function (k) { return '<label class="f">' + nm[k] + '<input type="number" step="0.5" min="0.5" max="180" name="m_' + k + '" value="' + c.min[k] + '"></label>'; }).join('') + '</div><p class="hint">Listening은 음원 재생 시간도 포함됩니다. Speaking 시간은 문항마다 따로 정합니다.</p><div class="grid4"><label class="f">어려움 진입 정답률(%)<input type="number" name="cut" min="0" max="100" value="' + c.cut + '"></label><label class="f">쉬움 경로 최고 점수<input type="number" name="cap" step="0.5" min="1" max="6" value="' + c.cap + '"></label><label class="f">응시 가능 횟수<input type="number" name="tries" min="1" max="20" value="' + c.tries + '"></label></div>' +
+    '<p class="hint">진입 정답률과 최고 점수는 공식 기준이 공개되지 않아 임의로 정한 값입니다.</p><div class="row"><span class="sp"></span><button type="button" data-x>취소</button><button class="main">저장</button></div></form>');
+  m.querySelector('[data-x]').onclick = closeModal;
+  m.querySelector('form').onsubmit = function (ev) {
+    ev.preventDefault(); var f = ev.target.elements, mi = {}; Object.keys(nm).forEach(function (k) { mi[k] = f['m_' + k].value; });
+    call('a_saveExam', { id: e.id, title: f.title.value, note: f.note.value, cfg: { min: mi, cut: f.cut.value, cap: f.cap.value, tries: f.tries.value } }).then(function (r) { closeModal(); drawExam(r); toast('저장했습니다.'); }).catch(oops);
+  };
+}
+
+/* ------------------------------------------------------------ 관리자: 문제 편집 */
+function newQ() { return { q: '', opts: ['', '', '', ''], ans: null }; }
+function blank(t) {
+  if (t === 'repeat' || t === 'interview') { var n = t === 'repeat' ? 7 : 4, a = []; while (a.length < n) a.push({ script: '', sec: t === 'repeat' ? 10 : 45 }); return { scenario: '', items: a }; }
+  if (t === 'build') return { context: '', chunks: '', extra: '', end: '.', alts: '' };
+  var d = { text: '', title: '', script: '' };
+  if (t === 'daily') { d.kind = 'Email'; d.qs = [newQ(), newQ()]; }
+  if (t === 'academic') d.qs = [newQ(), newQ(), newQ(), newQ(), newQ()];
+  if (t === 'response') d.qs = [newQ()];
+  if (t === 'conversation' || t === 'announcement') d.qs = [newQ(), newQ()];
+  if (t === 'talk') d.qs = [newQ(), newQ(), newQ(), newQ()];
+  return d;
+}
+/** 첫 문장은 그대로 두고, 이후 두 단어마다 뒤쪽 절반을 빈칸으로 만듭니다(최대 10개). */
+function autoBlank(t) {
+  t = t.replace(/[\[\]]/g, ''); var m = t.match(/^[\s\S]*?[.!?]\s+/), head = m ? m[0] : '', k = 0, n = 0;
+  return head + t.slice(head.length).replace(/[A-Za-z]+/g, function (w) { if (w.length < 2) return w; k++; if (k % 2 || n >= 10) return w; n++; var c = Math.floor(w.length / 2); return w.slice(0, c) + '[' + w.slice(c) + ']'; });
+}
+/** "1. 질문 / A) 보기 / *B) 정답" 형식 */
+function parseQs(t) {
+  var out = [], q = null;
+  t.split('\n').forEach(function (l) {
+    l = l.trim(); if (!l) return; var o = l.match(/^(\*?)\s*\(?([A-Da-d])[).]\s*(.+?)(\s*\*)?$/), n = l.match(/^(?:Q\s*)?\d+\s*[.)]\s*(.+)$/i);
+    if (o && q) { var k = 'abcd'.indexOf(o[2].toLowerCase()); q.opts[k] = o[3]; if (o[1] || o[4]) q.ans = k; }
+    else if (n) { q = newQ(); q.q = n[1]; out.push(q); } else if (q && !q.opts.some(Boolean)) q.q += ' ' + l;
+  });
+  return out;
+}
+function editSet(s) {
+  var d = s.d, t = s.type;
+  var inp = function (p, l, x) { return '<label class="f">' + l + '<input data-p="' + p + '" value="' + esc(at(p)) + '"' + (x || '') + '></label>'; };
+  var area = function (p, l, r, h) { return '<label class="f">' + l + '<textarea data-p="' + p + '" rows="' + r + '">' + esc(at(p)) + '</textarea></label>' + (h ? '<p class="hint" style="margin-top:6px">' + h + '</p>' : ''); };
+  var at = function (p) { var o = d; p.split('.').forEach(function (k) { o = o == null ? o : o[k]; }); return o == null ? '' : o; };
+  var put = function (p, v) { var ks = p.split('.'), l = ks.pop(), o = d; ks.forEach(function (k) { o = o[k]; }); o[l] = v; };
+  var file = function (p, l, kind) {
+    var id = at(p);
+    return '<div><label class="f">' + l + '<input type="file" data-u="' + p + '" accept="' + (kind === 'audio' ? 'audio/*,.mp3,.m4a,.wav' : 'image/png,image/jpeg,image/webp,image/gif') + '"></label>' + (id ? '<div class="row" style="margin-top:6px"><span class="tag ok">' + esc(at(p + 'Name') || '업로드됨') + '</span>' + (kind === 'audio' ? '<button type="button" class="small" data-a="play" data-f="' + esc(id) + '">듣기</button>' : '') + '<button type="button" class="small danger" data-a="rm" data-p="' + p + '">파일 빼기</button></div>' : '') + '</div>';
+  };
+  var qs = function () {
+    var one = t === 'response';
+    return (one ? '' : '<div class="row"><h2 class="sp">문항</h2><button type="button" class="small" data-a="paste">텍스트로 붙여넣기</button></div>') + d.qs.map(function (q, i) {
+      return '<div class="qbox"><div class="row"><h3 class="sp">' + (one ? '보기와 정답' : (i + 1) + '번') + '</h3>' + (one || d.qs.length < 2 ? '' : '<button type="button" class="small danger" data-a="dq" data-i="' + i + '">문항 삭제</button>') + '</div>' + (one ? '' : inp('qs.' + i + '.q', '질문')) +
+        q.opts.map(function (o, k) { return '<div class="opt"><input type="radio" name="q' + i + '" data-p="qs.' + i + '.ans" value="' + k + '" aria-label="' + 'ABCD'[k] + '를 정답으로"' + (q.ans === k ? ' checked' : '') + '><b>' + 'ABCD'[k] + '</b><input data-p="qs.' + i + '.opts.' + k + '" aria-label="보기 ' + 'ABCD'[k] + '" value="' + esc(o) + '"></div>'; }).join('') + '<p class="hint" style="margin-top:8px">왼쪽 동그라미로 정답을 고르세요.</p></div>';
+    }).join('') + (one ? '' : '<button type="button" data-a="aq">문항 추가</button>');
+  };
+  var form = function () {
+    var script = area('script', '대본', 5, '채점과 관리용입니다. 음원이 없으면 브라우저 음성이 이 대본을 대신 읽습니다. 대화는 줄마다 (M), (F)로 시작하면 목소리가 나뉩니다.');
+    switch (t) {
+      case 'cw': return area('text', '지문', 8, '응시자가 채울 글자를 대괄호로 묶으세요. 예: They commu[nicate] using sou[nds].') + '<div class="row"><button type="button" data-a="auto">빈칸 자동으로 만들기</button><span class="hint" id="bc"></span></div>';
+      case 'daily': return '<div class="grid2"><label class="f">글 종류<select data-p="kind">' + ['Email', 'Poster', 'Notice', 'Menu', 'Text messages', 'Schedule', 'Advertisement', 'Web page', 'Social media post', 'News article', 'Form', 'Invoice', 'Receipt'].map(function (k) { return '<option' + (d.kind === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') + '</select></label>' + inp('title', '제목') + '</div>' + area('text', '지문', 8) + file('image', '이미지 (선택)', 'image') + qs();
+      case 'academic': return inp('title', '제목') + area('text', '지문', 12) + file('image', '이미지 (선택)', 'image') + qs();
+      case 'response': case 'conversation': case 'announcement': case 'talk': return '<div class="grid2">' + file('audio', '음원 (MP3, M4A, WAV)', 'audio') + file('image', '이미지 (선택)', 'image') + '</div>' + script + qs();
+      case 'build': return inp('context', '상대방의 말') + area('chunks', '정답 순서대로 단어 조각', 2, '조각 사이를 / 로 나누세요. 예: do / you / need / to / borrow / any books') + '<div class="grid2">' + inp('extra', '쓰지 않는 조각 (선택, / 로 구분)') + inp('end', '문장 끝 부호') + '</div>' + area('alts', '다른 정답 (선택)', 2, '정답이 되는 다른 순서가 있으면 한 줄에 하나씩, 같은 방식으로 적으세요.');
+      case 'email': return area('scenario', '상황 설명', 6) + area('tasks', '포함할 내용', 4, '한 줄에 하나씩 적으세요.') + '<div class="grid2">' + inp('to', '받는 사람') + inp('subject', '메일 제목') + '</div>';
+      case 'disc': return inp('prof', '교수 이름') + area('prompt', '교수의 글과 질문', 6) + '<div class="grid2"><div class="stack">' + inp('n1', '학생 1 이름') + area('p1', '학생 1의 글', 5) + '</div><div class="stack">' + inp('n2', '학생 2 이름') + area('p2', '학생 2의 글', 5) + '</div></div>';
+      default: return area('scenario', '상황 안내', 3, '응시자 화면에 영어로 표시됩니다.') + file('image', '이미지 (선택)', 'image') + '<div class="qbox"><label class="f">음원 여러 개 한꺼번에 넣기<input type="file" multiple id="many" accept="audio/*,.mp3,.m4a,.wav"></label><p class="hint" style="margin-top:6px">파일 이름 순서대로 1번 문항부터 들어갑니다.</p></div>' +
+        d.items.map(function (x, i) { return '<div class="qbox stack"><div class="row"><h3 class="sp">' + (i + 1) + '번</h3><button type="button" class="small danger" data-a="di" data-i="' + i + '">문항 삭제</button></div><div class="grid2">' + file('items.' + i + '.audio', '음원', 'audio') + inp('items.' + i + '.sec', '녹음 시간(초)', ' type="number" min="3" max="120"') + '</div>' + area('items.' + i + '.script', '대본', 2) + '</div>'; }).join('') + '<button type="button" data-a="ai">문항 추가</button>';
+    }
+  };
+  var up = function (f, p) {
+    var mime = f.type || { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav' }[f.name.split('.').pop().toLowerCase()] || '';
+    return b64(f).then(function (x) { return call('a_upload', { name: f.name, mime: mime, data: x }); }).then(function (r) { put(p, r.id); put(p + 'Name', r.name); });
+  };
+  var dirty = false, y0 = 0;
+  var draw_ = function () {
+    var y = window.scrollY;
+    show(top_('gExams') + '<main class="page stack" style="max-width:860px"><h1>' + TYPE[t] + (s.id ? ' 편집' : ' 추가') + '</h1><p class="hint">' + esc(X.exam.title) + ', ' + MOD[s.mod] + '</p><div class="sheet stack">' + form() + '</div><div class="row" style="position:sticky;bottom:0;background:var(--desk);padding:12px 0"><button data-a="back">취소</button><span class="sp"></span><button data-a="pre">미리보기</button><button class="main" data-a="save">저장</button></div></main>', a);
+    window.scrollTo(0, y); count();
+    app.querySelectorAll('[data-p]').forEach(function (el) {
+      if (el.tagName === 'BUTTON') return;
+      el.addEventListener(el.type === 'radio' || el.tagName === 'SELECT' ? 'change' : 'input', function () { dirty = true; put(el.dataset.p, el.type === 'radio' || el.type === 'number' ? +el.value : el.value); count(); });
+    });
+    app.querySelectorAll('[data-u]').forEach(function (el) { el.onchange = function () { if (!el.files[0]) return; dirty = true; el.disabled = true; up(el.files[0], el.dataset.u).then(function () { toast('파일을 올렸습니다.'); }).catch(oops).then(draw_); }; });
+    var many = document.getElementById('many');
+    if (many) many.onchange = function () {
+      var fs = [].slice.call(many.files).sort(function (p, q) { return p.name.localeCompare(q.name, undefined, { numeric: true }); }); many.disabled = true; dirty = true;
+      fs.reduce(function (p, f, i) { return p.then(function () { if (i >= 15) return; if (!d.items[i]) d.items.push({ script: '', sec: t === 'repeat' ? 10 : 45 }); toast('올리는 중: ' + (i + 1) + '/' + fs.length); return up(f, 'items.' + i + '.audio'); }); }, Promise.resolve()).then(function () { toast('음원 ' + fs.length + '개를 올렸습니다.'); }).catch(oops).then(draw_);
+    };
+  };
+  var count = function () { var c = document.getElementById('bc'); if (c) c.textContent = '현재 빈칸 ' + ((d.text || '').match(/\[[^\]]+\]/g) || []).length + '개 (권장 10개)'; };
+  var a = nav({
+    auto: function () { d.text = autoBlank(d.text || ''); dirty = true; draw_(); },
+    aq: function () { d.qs.push(newQ()); dirty = true; draw_(); }, dq: function (b) { d.qs.splice(+b.i, 1); dirty = true; draw_(); },
+    ai: function () { d.items.push({ script: '', sec: t === 'repeat' ? 10 : 45 }); dirty = true; draw_(); }, di: function (b) { d.items.splice(+b.i, 1); dirty = true; draw_(); },
+    rm: function (b) { put(b.p, ''); put(b.p + 'Name', ''); dirty = true; draw_(); },
+    play: function (b) { return playSound({ audio: b.f }); },
+    paste: function () {
+      var m = modal('<div class="stack"><h2>문항 붙여넣기</h2><p class="hint">정답 보기 앞에 *를 붙이세요. 지금 문항은 새 문항으로 바뀝니다.</p><textarea rows="12" placeholder="1. What is the main purpose of the email?&#10;A) To cancel a class&#10;*B) To confirm a registration&#10;C) To ask for payment&#10;D) To give directions"></textarea><div class="row"><span class="sp"></span><button data-x>취소</button><button class="main" data-y>문항 넣기</button></div></div>');
+      m.querySelector('textarea').focus(); m.querySelector('[data-x]').onclick = closeModal;
+      m.querySelector('[data-y]').onclick = function () { var q = parseQs(m.querySelector('textarea').value); if (!q.length) return toast('문항을 찾지 못했습니다. "1. 질문"으로 시작하는지 확인해 주세요.'); d.qs = q; dirty = true; closeModal(); draw_(); toast(q.length + '개 문항을 넣었습니다.'); };
+    },
+    back: function () { if (!dirty) return drawExam(X); ask('저장하지 않고 나갈까요?', '이 화면에서 바꾼 내용이 사라집니다.', '나가기').then(function (y) { if (y) drawExam(X); }); },
+    pre: function () {
+      return call('a_preview', { type: t, d: d }).then(function (p) {
+        var m = modal('<div class="stack"><div class="row"><h2 class="sp">미리보기</h2><span id="pq" class="row"></span><button data-x>닫기</button></div><div id="pv" lang="en"></div></div>', true), n = p.qs ? p.qs.length : 1, g = function (i) {
+          draw(m.querySelector('#pv'), p, i, [], function () {});
+          m.querySelectorAll('img[data-f]').forEach(function (im) { fileUrl(im.dataset.f).then(function (u) { im.src = u; }); });
+          m.querySelector('#pq').innerHTML = ''; if (n > 1) for (var k = 0; k < n; k++) (function (k) { var b = document.createElement('button'); b.className = 'small' + (k === i ? ' main' : ''); b.textContent = k + 1; b.onclick = function () { g(k); }; m.querySelector('#pq').appendChild(b); })(k);
+          if (p.sound) { var b = document.createElement('button'); b.className = 'small'; b.textContent = '소리 듣기'; b.onclick = function () { playSound(p.sound).catch(oops); }; m.querySelector('#pq').appendChild(b); }
+        };
+        m.querySelector('[data-x]').onclick = function () { stopSound(); closeModal(); }; g(0);
+      });
+    },
+    save: function () { return call('a_saveSet', { id: s.id, examId: X.exam.id, mod: s.mod, type: t, d: d }).then(function (r) { drawExam(r); toast('문제를 저장했습니다.'); }); }
+  });
+  /* 편집 중 상단 메뉴로 나갈 때도 저장 여부를 확인합니다. */
+  ['gExams', 'gUsers', 'gAtts', 'out'].forEach(function (k) { var f = a[k]; a[k] = function () { if (!dirty) return f(); ask('저장하지 않고 나갈까요?', '이 화면에서 바꾼 내용이 사라집니다.', '나가기').then(function (y) { if (y) f(); }); }; });
+  window.scrollTo(0, 0); draw_();
+}
+
+/* ------------------------------------------------------------ 관리자: 응시자 */
+function users(made) {
+  return call('a_users').then(function (l) { drawUsers(l, made); });
+}
+function drawUsers(l, made) {
+  show(top_('gUsers') + '<main class="page stack"><h1>응시자</h1>' + (made ? '<div class="note ok stack"><b>발급된 비밀번호입니다. 이 화면을 벗어나면 다시 볼 수 없습니다.</b><textarea rows="' + Math.min(10, made.length + 1) + '" readonly aria-label="발급된 계정">' + esc(made.map(function (x) { return [x.name, x.id, x.pw].filter(Boolean).join('\t'); }).join('\n')) + '</textarea></div>' : '') +
+    '<form class="sheet stack" id="uf"><label class="f">응시자 추가<textarea name="t" rows="4" placeholder="kim01, 김하늘&#10;lee02, 이준호, 원하는비밀번호"></textarea></label><p class="hint">한 줄에 한 명씩 아이디, 이름, 비밀번호 순서로 적으세요. 비밀번호를 비우면 자동으로 만들어 드립니다.</p><button class="main">추가하기</button></form>' +
+    '<div class="list">' + l.map(function (u) {
+      return '<div class="it"><div class="t"><h3>' + esc(u.name) + '</h3><p class="hint">' + esc(u.id) + '</p></div>' + (u.role === 'admin' ? '<span class="tag">관리자</span>' : '<span class="tag ' + (u.active ? 'ok' : 'bad') + '">' + (u.active ? '사용 중' : '중지됨') + '</span><button class="small" data-a="rp" data-id="' + esc(u.id) + '" data-n="' + esc(u.name) + '">비밀번호 재발급</button><button class="small" data-a="ac" data-id="' + esc(u.id) + '" data-v="' + (u.active ? '' : '1') + '">' + (u.active ? '사용 중지' : '다시 사용') + '</button>') + '</div>';
+    }).join('') + '</div></main>', nav({
+    rp: function (b) { ask('비밀번호를 재발급할까요?', b.n + '님의 지금 비밀번호는 더 이상 쓸 수 없습니다.', '재발급').then(function (y) { if (y) call('a_resetPw', { id: b.id }).then(function (r) { return users([{ name: b.n, id: r.id, pw: r.pw }]); }).catch(oops); }); },
+    ac: function (b) { return call('a_active', { id: b.id, active: !!b.v }).then(function (r) { drawUsers(r); }); }
+  }));
+  document.getElementById('uf').onsubmit = function (e) {
+    e.preventDefault(); var b = e.target.querySelector('button'); b.disabled = true;
+    var list = e.target.t.value.split('\n').map(function (x) { return x.split(/[,\t]/).map(function (y) { return y.trim(); }); }).filter(function (x) { return x[0]; }).map(function (x) { return { id: x[0], name: x[1] || '', pw: x[2] || '' }; });
+    call('a_addUsers', { list: list }).then(users).catch(function (x) { b.disabled = false; oops(x); });
+  };
+}
+
+/* ------------------------------------------------------------ 관리자: 채점 */
+function atts() {
+  return call('a_atts').then(function (l) {
+    show(top_('gAtts') + '<main class="page stack"><h1>채점</h1><div class="list">' + (l.map(function (x) {
+      return '<div class="it"><div class="t"><h3>' + esc(x.name) + ' <span class="hint">' + esc(x.uid) + '</span></h3><p class="hint">' + esc(x.title) + ', ' + esc(x.at) + '</p></div><span class="tag ' + (x.released ? 'ok' : x.status === 'doing' ? '' : 'warn') + '">' + (x.status === 'doing' ? '응시 중' : x.released ? '결과 공개' : x.graded ? '채점 저장됨' : '채점 필요') + '</span><button data-a="op" data-id="' + x.id + '">답안 보기</button><button class="plain danger" data-a="del" data-id="' + x.id + '" data-n="' + esc(x.name) + '">기록 삭제</button></div>';
+    }).join('') || '<div class="it hint">아직 응시한 사람이 없습니다.</div>') + '</div></main>', nav({
+      op: function (b) { return call('a_att', { id: b.id }).then(attView); },
+      del: function (b) { ask('응시 기록을 삭제할까요?', b.n + '님의 응시 기록이 목록에서 사라지고 응시 횟수가 돌아옵니다. 드라이브의 녹음 파일은 남습니다.', '삭제').then(function (y) { if (y) call('a_delAtt', { id: b.id }).then(atts).catch(oops); }); }
+    }));
+  });
+}
+var GUIDE = {
+  email: '5 목적 달성, 자연스러운 표현과 예의 / 4 대체로 효과적, 오류 적음 / 3 일부 불분명, 눈에 띄는 오류 / 2 내용 부족, 오류 누적 / 1 이해 어려움 / 0 무응답·무관',
+  disc: '5 관련성 높고 충분한 근거 / 4 이해하기 쉬움, 오류 적음 / 3 일부 근거 부족·불분명 / 2 전개 부족, 따라가기 어려움 / 1 일관된 생각 거의 없음 / 0 무응답·무관',
+  repeat: '5 완전히 똑같이 반복 / 4 뜻은 같고 작은 차이 / 3 문장은 완성, 뜻이 달라짐 / 2 상당 부분 빠짐 / 1 몇 단어만 / 0 무응답·무관',
+  interview: '5 충분한 내용, 자연스럽고 명료 / 4 대체로 명료 / 3 내용·표현 제한적, 끊김 많음 / 2 관련 내용 적고 알아듣기 어려움 / 1 단어 나열 수준 / 0 무응답·무관'
+};
+function attView(d) {
+  var x = d.att, sc = Object.assign({}, d.grade.scores), dirty = false;
+  var pick = function (k) { return '<label class="row"><b>점수</b><select data-s="' + k + '" style="width:auto"><option value="">선택</option>' + [5, 4, 3, 2, 1, 0].map(function (n) { return '<option' + (sc[k] === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></label>'; };
+  var yn = function (g) { return '<span class="tag ' + (g ? 'ok">맞음' : 'bad">틀림') + '</span>'; };
+  var body = d.used.map(function (u) {
+    var ss = d.sets.filter(function (s) { return s.mod === u.mod; }); if (!ss.length) return '';
+    var an = x.ans[u.step] || {}, r = x.score[u.step];
+    return '<section class="sheet stack"><div class="row"><h2 class="sp">' + MOD[u.mod] + '</h2>' + (x.late[u.step] ? '<span class="tag warn">제한 시간 ' + x.late[u.step] + '초 초과</span>' : '') + (r ? '<b>' + r.c + ' / ' + r.t + '</b>' : '') + '</div>' + ss.map(function (s) {
+      var a = an[s.id] || [], g = r && r.by[s.id];
+      if (s.type === 'email' || s.type === 'disc') return '<details><summary>문제 보기</summary><p class="pass">' + esc(s.d.scenario || s.d.prompt) + (s.d.tasks ? '\n\n' + esc(s.d.tasks) : '') + '</p></details><div class="docu"><div class="pass" lang="en">' + (esc(a[0]) || '<span class="hint">답안이 없습니다.</span>') + '</div></div><div class="row"><span class="hint">' + words(a[0] || '') + '단어</span>' + pick(s.id + '|0') + '</div><p class="hint">' + GUIDE[s.type] + '</p>';
+      if (s.d.items) return '<p class="hint">' + GUIDE[s.type] + '</p>' + s.d.items.map(function (it, i) { var k = s.id + '|' + i; return '<div class="qbox"><p>' + (i + 1) + '. ' + esc(it.script || it.audioName) + '</p><div class="row" style="margin-top:8px">' + (d.rec[k] ? '<button class="small" data-a="hear" data-f="' + d.rec[k] + '">녹음 듣기</button>' : '<span class="tag bad">녹음 없음</span>') + '<span class="slotp"></span>' + pick(k) + '</div></div>'; }).join('');
+      var rows = [];
+      if (s.type === 'cw') rows = (s.d.text.match(/\S*\[[^\]]+\]/g) || []).map(function (w, i) { var pre = w.split('[')[0]; return [w.replace(/[\[\]]/g, ''), a[i] ? pre + a[i] : '', g && g[i]]; });
+      else if (s.type === 'build') rows = [[s.d.chunks.replace(/\s*\/\s*/g, ' '), (a[0] || []).join(' '), g && g[0]]];
+      else rows = s.d.qs.map(function (q, i) { return [(q.q ? q.q + ' ' : '') + 'ABCD'[q.ans] + '. ' + q.opts[q.ans], a[i] == null ? '' : 'ABCD'[a[i]] + '. ' + q.opts[a[i]], g && g[i]]; });
+      return '<div><h3>' + TYPE[s.type] + ' <span class="hint">' + esc(s.d.title || '') + '</span></h3><table><thead><tr><th style="width:46%">정답</th><th>응시자 답</th><th style="width:70px"></th></tr></thead><tbody lang="en">' + rows.map(function (w) { return '<tr><td>' + esc(w[0]) + '</td><td>' + (esc(w[1]) || '<span class="hint">무응답</span>') + '</td><td>' + yn(w[2]) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+    }).join('') + '</section>';
+  }).join('');
+  show(top_('gAtts') + '<main class="page stack"><div class="row"><div class="sp"><h1>' + esc(x.name) + '</h1><p class="hint">' + esc(x.title) + ', ' + esc(x.at) + (x.doneAt ? '부터 ' + esc(x.doneAt) + '까지' : ' 시작, 아직 응시 중') + '</p></div>' + (x.status === 'done' ? '<button data-a="rg">자동 채점 다시 하기</button>' : '') + '<button data-a="gAtts2">목록으로</button></div>' + bands(d.band) + '<p class="hint">예상 점수는 저장된 점수를 기준으로 계산합니다.</p>' + body +
+    '<section class="sheet stack"><label class="f">응시자에게 전할 의견<textarea id="cm" rows="4">' + esc(d.grade.comment) + '</textarea></label><label class="row"><input type="checkbox" id="rl"' + (d.grade.released ? ' checked' : '') + '>응시자에게 결과 공개</label><button class="main" data-a="sv">채점 저장</button></section></main>', nav({
+    gAtts2: function () { if (!dirty) return atts(); ask('저장하지 않고 나갈까요?', '새로 매긴 점수가 사라집니다.', '나가기').then(function (y) { if (y) atts().catch(oops); }); },
+    hear: function (b, el) { player.controls = true; el.parentNode.querySelector('.slotp').appendChild(player); return fileUrl(b.f).then(function (u) { stopSound(); player.src = u; return player.play(); }); },
+    rg: function () { return call('a_regrade', { id: x.id }).then(function (r) { attView(r); toast('지금 정답으로 다시 채점했습니다.'); }); },
+    sv: function () { return call('a_grade', { id: x.id, scores: sc, comment: document.getElementById('cm').value, released: document.getElementById('rl').checked }).then(function (r) { attView(r); toast('채점을 저장했습니다.'); }); }
+  }));
+  app.querySelectorAll('[data-s]').forEach(function (e) { e.onchange = function () { dirty = true; if (e.value === '') delete sc[e.dataset.s]; else sc[e.dataset.s] = +e.value; }; });
+}
+
+/* ------------------------------------------------------------ 시작 */
+(function () {
+  var t = mem('tok'); if (!t) return login();
+  S.token = t; app.innerHTML = '<p class="login">불러오는 중입니다.</p>';
+  call('me').then(function (u) { S.user = u; return home(); }).catch(function (e) { if (e.code === 'login') { mem('tok', null); login(); } else { login(); oops(e); } });
+})();
+</script>
+</body>
+</html>
